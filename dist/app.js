@@ -58,7 +58,42 @@ $('clearBtn').onclick=()=>{selected=[];clearFeedback();draw()};
 $('hintBtn').onclick=()=>{let q=current();let prefix=0;while(prefix<selected.length&&q.chunks[selected[prefix]]===q.chunks[prefix])prefix++;if(prefix===q.chunks.length)return;selected=selected.slice(0,prefix);let id=q.chunks.findIndex((c,i)=>!selected.includes(i)&&c===q.chunks[prefix]);selected.push(id);status().hints++;clearFeedback();draw();$('feedback').textContent='다음 어구를 놓았어요. 이어지는 문장을 생각해 보세요.'};
 $('checkBtn').onclick=()=>{let q=current();if(selected.length!==q.chunks.length)return;if(selected.every((id,i)=>q.chunks[id]===q.chunks[i])){status().done=true;$('feedback').className='feedback success';$('feedback').textContent=(status().hints||status().grammarHints)?'잘 완성했어요! 다음에는 힌트 없이도 도전해 보세요.':'정답이에요! 문장의 흐름을 잘 연결했어요.';$('nextBtn').hidden=false;$('nextBtn').textContent=position===order.length-1?'학습 결과 보기':'다음 문장';$('checkBtn').hidden=true;$('hintBtn').disabled=true;}else{status().wrong=true;$('feedback').className='feedback error';$('feedback').textContent='아직 순서가 맞지 않아요. 주어와 동사의 위치부터 살펴보세요.';}draw();sidebar()};
 $('nextBtn').onclick=()=>{if(position<order.length-1){position++;loadQuestion()}else showSummary()};
-function showSummary(){$('exercise').hidden=true;$('summary').hidden=false;let done=order.filter(i=>states[i].done).length;let box=$('summary');box.replaceChildren();let icon=document.createElement('div');icon.className='summary-icon';icon.textContent='✦';let h=document.createElement('h2');h.textContent=done===order.length?'문장의 조각들이 연결됐어요!':'여기까지 잘했어요!';let p=document.createElement('p');p.textContent=`${order.length}개 중 ${done}개 문장을 완성했어요. 오답을 다시 풀며 문장의 구조를 익혀 보세요.`;box.append(icon,h,p);let retry=document.createElement('button');retry.className='primary';retry.textContent='전체 다시 연습';retry.onclick=()=>start(deck);box.append(retry);let wrong=document.createElement('button');wrong.className='secondary';wrong.textContent='오답 다시 풀기';wrong.disabled=!states.some(s=>s.wrong);wrong.onclick=review;box.append(wrong)}
+function summaryData(){
+  const ids=[...order];
+  return {total:ids.length,done:ids.filter(i=>states[i].done).length,
+    independent:ids.filter(i=>states[i].done&&!states[i].hints&&!states[i].grammarHints).length,
+    wrong:ids.filter(i=>states[i].wrong),pending:ids.filter(i=>!states[i].done)};
+}
+function showSummary(){
+  $('exercise').hidden=true;const box=$('summary');box.hidden=false;box.replaceChildren();
+  const data=summaryData();
+  const el=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e};
+  const badge=el('div','✓','result-badge');badge.setAttribute('aria-hidden','true');
+  const title=el('h2',data.done===data.total?data.total+'문장, 끝까지 연결했어요!':'여기까지 잘했어요!');title.setAttribute('tabindex','-1');
+  box.append(badge,el('p',reviewing?'다시 풀며 쌓은 한 걸음':'오늘의 문장 산책','result-eyebrow'),title);
+  box.append(el('p',deck.title+' · '+(hasLevels(deck)?levelNames[difficulty]:'교사 지정 어구'),'result-context'));
+  const stats=el('dl','','result-stats');
+  for(const [label,value] of [['완성한 문장',data.done+' / '+data.total],['힌트 없이 완성',data.independent+'개'],['틀렸던 문장',data.wrong.length+'개']]){
+    const card=el('div','');card.append(el('dt',label),el('dd',value));stats.append(card);
+  }
+  box.append(stats,el('p','힌트 없이 완성: 다음 어구·성분 힌트를 모두 쓰지 않고 완성한 문장입니다. 처음부터 정답이었다는 뜻은 아니에요.','result-note'));
+  const reviewBox=el('section','','result-review');reviewBox.setAttribute('aria-label','다시 연습할 문장');
+  reviewBox.append(el('h3',data.wrong.length?'한 번 더 만나 볼 문장':data.pending.length?'남은 문장도 연결해 볼까요?':'틀린 문장 없이 마쳤어요'));
+  if(data.wrong.length){
+    reviewBox.append(el('p','틀렸다가 완성한 문장도 포함해요. 다시 연결하면 더 익숙해질 거예요.'));
+    const list=el('ul','','result-list');
+    for(const i of data.wrong){const item=el('li','');const q=deck.questions[i];item.append(el('span',(i+1)+'번 문장','result-number'),el('p',q.chunks.join(' '),'result-english'),el('p',q.meaning||'등록된 우리말 뜻이 없어요.','result-meaning'));list.append(item)}
+    reviewBox.append(list);
+  }else reviewBox.append(el('p',data.pending.length?'아직 남은 문장이 있어요. 이어서 완성해 볼까요?':'차근차근 연결한 문장들이 쌓였어요. 다른 난이도에도 도전해 보세요.'));
+  box.append(reviewBox);
+  if(data.pending.length)box.append(el('p','아직 '+data.pending.length+'문장이 미완료예요. 건너뛴 문장도 이어서 연습할 수 있어요.','result-note'));
+  const actions=el('div','','result-actions');
+  const wrong=el('button','틀렸던 '+data.wrong.length+'문장 다시 풀기','primary');wrong.disabled=!data.wrong.length;wrong.onclick=review;actions.append(wrong);
+  if(data.pending.length){const resume=el('button','미완료 문장 이어 풀기','secondary');resume.onclick=()=>{position=order.indexOf(data.pending[0]);loadQuestion()};actions.append(resume)}
+  const retry=el('button','전체 다시 연습','secondary');retry.onclick=()=>start(deck);actions.append(retry);box.append(actions);
+  box.append(el('p',(reviewing?'이번 복습 문장만 집계합니다. ':'현재 활동·난이도의 기록입니다. ')+'복습을 시작하면 대상 문장의 기록을 새로 집계해요. 새로고침·활동 변경·전체 다시 연습 시 기록은 초기화됩니다.','result-note'));
+  title.focus?.();
+}
 function review(){let ids=states.flatMap((s,i)=>s.wrong?[i]:[]);if(!ids.length)return;reviewing=true;order=ids;position=0;ids.forEach(i=>{states[i]={done:false,wrong:false,hints:0}});loadQuestion();mode(false)}
 function mode(teacher){$('teacherPanel').hidden=!teacher;$('studentPanel').hidden=teacher;$('teacherTab').classList.toggle('active',teacher);$('studentTab').classList.toggle('active',!teacher);$('teacherTab').setAttribute('aria-pressed',String(teacher));$('studentTab').setAttribute('aria-pressed',String(!teacher))}
 $('reviewBtn').onclick=review;$('teacherTab').onclick=()=>mode(true);$('studentTab').onclick=()=>mode(false);$('deckSelect').onchange=e=>start(decks.find(d=>d.id===e.target.value));

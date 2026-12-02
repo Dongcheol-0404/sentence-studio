@@ -50,3 +50,7 @@ Remotion 공식 문서: https://www.remotion.dev/docs/renderer/render-media
 ## 완성본 검증 (2026-12-02)
 
 ffprobe 실측 60.000초·1,800프레임·1920×1080·30fps·4,592,788바이트. 전체 프레임 읽기 1,800개 및 FFmpeg rawvideo 전체 디코딩 오류 없음. 7개 대표 장면과 인코딩된 MP4의 4초·57초 장면을 시각 검수했습니다. 측정 결과는 out/verification.json에 보관합니다.
+
+## 이후 수정 원칙
+
+교수님 추가 안내에 따라 기존 코드에서 바꿀 장면·글자·길이만 수정합니다. 처음부터 다시 기획하거나 코드를 재생성하지 않습니다. 변경 후 `pnpm run review`로 확인하고 `pnpm run render`로 전체 MP4를 다시 렌더링합니다. 음성은 선택 사항입니다. 원본 screenshots는 덮어쓰지 않습니다.

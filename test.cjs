@@ -4,6 +4,7 @@ const elements=new Map(),storage=new Map();
 const ctx=vm.createContext({document:{getElementById:id=>{if(!elements.has(id))elements.set(id,new Element());return elements.get(id)},createElement:()=>new Element()},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},console,setTimeout,Blob,URL});
 vm.runInContext(fs.readFileSync('dist/grammar.js','utf8'),ctx);
 vm.runInContext(fs.readFileSync('dist/lessons.js','utf8'),ctx);
+vm.runInContext(fs.readFileSync('dist/progress.js','utf8'),ctx);
 vm.runInContext(fs.readFileSync('dist/app.js','utf8'),ctx);
 const run=s=>vm.runInContext(s,ctx);
 assert.equal(run('deck.questions.length'),5);
@@ -26,6 +27,7 @@ for(let i=0;i<5;i++){
   const counts=[];
   for(const level of ['easy','medium','hard']){
     change(level);
+    run(`order=deck.questions.map((_,j)=>j);reviewing=false;position=${i};loadQuestion()`);
     assert.equal(run("normalize(current().chunks.join(' '))"),sentence);
     counts.push(run('current().chunks.length'));
     run('selected=current().chunks.map((_,i)=>i).reverse(); $("checkBtn").onclick()');
@@ -51,6 +53,7 @@ for(let i=0;i<5;i++){
   run(`position=${i};loadQuestion()`);
   for(const level of ['easy','medium','hard']){
     change(level);
+    run(`order=deck.questions.map((_,j)=>j);reviewing=false;position=${i};loadQuestion()`);
     assert.equal(run('!!grammarForCurrent()'),true);
     assert.equal(run("normalize(grammarForCurrent().parts.map(p=>p[1]).join(' '))"),run("normalize(current().chunks.join(' '))"));
     run('$("grammarBtn").onclick()');
@@ -79,6 +82,7 @@ for(let d=0;d<4;d++){
     const counts=[];
     for(const level of ['easy','medium','hard']){
       change(level);
+    run(`order=deck.questions.map((_,j)=>j);reviewing=false;position=${q};loadQuestion()`);
       assert.equal(run("normalize(current().chunks.join(' '))"),run("normalize(deck.questions[position].chunks.join(' '))"));
       assert.equal(run("normalize(grammarForCurrent().parts.map(p=>p[1]).join(' '))"),run("normalize(current().chunks.join(' '))"));
       counts.push(run('current().chunks.length'));
@@ -96,8 +100,8 @@ for(let d=0;d<4;d++){
 }
 run('$("topicChoices").children[1].onclick()');
 assert.equal(run('deck.id'),'school');
-assert.equal(run('position'),0);
-assert.equal(run('states.some(s=>s.done||s.wrong)'),false);
+assert.equal(run('position'),4);
+assert.equal(run('states.every(s=>s.done&&s.wrong)'),true);
 assert.equal(run('grammarOpen'),false);
 run('persist()');
 const saved=JSON.parse(storage.get('sentence-studio-decks-v1'));
@@ -106,7 +110,7 @@ assert.equal(saved[0].title,'Test activity');
 // Reload legacy teacher data; built-ins must not multiply in browser storage.
 const reloadElements=new Map();
 const reload=vm.createContext({document:{getElementById:id=>{if(!reloadElements.has(id))reloadElements.set(id,new Element());return reloadElements.get(id)},createElement:()=>new Element()},localStorage:ctx.localStorage,console,setTimeout,Blob,URL});
-for(const file of ['grammar.js','lessons.js','app.js'])vm.runInContext(fs.readFileSync('dist/'+file,'utf8'),reload);
+for(const file of ['grammar.js','lessons.js','progress.js','app.js'])vm.runInContext(fs.readFileSync('dist/'+file,'utf8'),reload);
 assert.equal(vm.runInContext('decks.length',reload),5);
 assert.equal(vm.runInContext('decks[4].title',reload),'Test activity');
 console.log('PASS: 20 unique sentences × 3 levels, exact grammar coverage, grading, hints, topic reset, custom-only persistence and backward-compatible reload.');
@@ -133,9 +137,10 @@ run('selected=[0,1,2];$("checkBtn").onclick();showSummary()');
 assert.deepEqual(JSON.parse(run('JSON.stringify(summaryData())')),{total:1,done:1,independent:1,wrong:[],pending:[]});
 nodes=allNodes(elements.get('summary'));assert.equal(nodes.find(e=>e.textContent==='틀렸던 0문장 다시 풀기').disabled,true);
 change('hard');assert.equal(run('summaryData().done'),0);assert.equal(run('summaryData().independent'),0);
-change('medium');assert.equal(run('summaryData().done'),5);
+change('medium');assert.equal(run('summaryData().done'),1);
 run('showSummary()');allNodes(elements.get('summary')).find(e=>e.textContent==='전체 다시 연습').onclick();
-assert.equal(run('summaryData().done'),0);
+assert.equal(run('summaryData().done'),1);
+run('confirmReset()');assert.equal(run('summaryData().done'),0);
 run('start(decks[4]);selected=[0,1,2];$("checkBtn").onclick();showSummary()');
 assert.equal(run('summaryData().total'),1);assert.equal(run('summaryData().independent'),1);
 console.log('PASS: summary counts both hint types, retains corrected errors, handles skipped questions, scopes review results, resets correctly, separates levels and supports teacher activities.');

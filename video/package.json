@@ -1,0 +1,1 @@
+{"name":"sentence-studio-trailer","private":true,"scripts":{"render":"node render.mjs","review":"node render.mjs --review"},"dependencies":{"remotion":"4.0.548","@remotion/bundler":"4.0.548","@remotion/renderer":"4.0.548","react":"19.1.0","react-dom":"19.1.0"}}

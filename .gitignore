@@ -5,3 +5,7 @@ video/build/
 
 /review/
 **/.remotion/
+
+.worker-starter/
+outputs/
+.bonus-local/

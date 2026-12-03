@@ -54,3 +54,12 @@ ffprobe 실측 60.000초·1,800프레임·1920×1080·30fps·4,592,788바이트.
 ## 이후 수정 원칙
 
 교수님 추가 안내에 따라 기존 코드에서 바꿀 장면·글자·길이만 수정합니다. 처음부터 다시 기획하거나 코드를 재생성하지 않습니다. 변경 후 `pnpm run review`로 확인하고 `pnpm run render`로 전체 MP4를 다시 렌더링합니다. 음성은 선택 사항입니다. 원본 screenshots는 덮어쓰지 않습니다.
+
+## 과정 영상 (2026-12-03)
+
+- 제작 코드: src/process.tsx / 렌더러: render-process.mjs
+- video 폴더에서 `node render-process.mjs --review`, `node render-process.mjs` 실행.
+- 출력: out/sentence-studio-process.mp4, 150초·1920×1080·30fps.
+- 0–15초 소개, 15–45초 난이도, 45–75초 문장 수·디자인, 75–105초 결과·복습, 105–135초 자동 저장, 135–150초 정리.
+- 4건 모두 전후 화면을 나란히 표시하고 변경 이유와 prompts.md의 실제 요청을 자막으로 제시합니다. 첫 비교는 과거 커밋 재현 자료이며 영상에도 표시합니다.
+- 비교 화면은 screenshots/ 원본의 사본을 public/process/에서 사용합니다. 원본 변경 없음. 무음 자막 영상입니다.

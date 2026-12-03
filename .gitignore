@@ -2,3 +2,6 @@
 video/.cache/
 video/review/
 video/build/
+
+/review/
+**/.remotion/

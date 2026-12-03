@@ -22,3 +22,6 @@ assert.equal((await api(new Request(origin+'/api/dictionary?word=two%20words'),{
 assert.equal((await api(new Request(origin+'/api/dictionary?word=absent'),{},async()=>new Response('',{status:404}))).status,404);
 assert.equal((await api(new Request(origin+'/api/dictionary?word=error'),{},async()=>{throw Error()})).status,502);
 console.log('PASS: real SQLite migration, save/read, expiry, invalid/foreign-origin input, missing DB, field filtering, dictionary result/not-found/upstream error.');
+
+assert.deepEqual(cleanDeck({title:'levels',questions:[{chunks:['We','can','learn.'],easyChunks:['We','can learn.'],meaning:''}]}).questions[0].easyChunks,['We','can learn.']);
+console.log('PASS: shared level data retained.');
